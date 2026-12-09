@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>周杰倫猜歌</title>
-<meta name="description" content="聽周杰倫歌曲的前 0.1 秒，猜是哪一首。可以單人挑戰，也可以開房間跟朋友 PK。">
+<meta name="description" content="聽周杰倫或林俊傑歌曲的前 0.1 秒，猜是哪一首。可以單人挑戰，也可以開房間跟朋友 PK。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -15,7 +15,7 @@
 
 <div id="app">
   <header class="top">
-    <a class="brand" href="./" title="回主選單">周杰倫<span>猜歌</span></a>
+    <a class="brand" href="./" title="回主選單"><b class="artist-name">周杰倫</b><span>猜歌</span></a>
     <div class="top-right">
       <label class="vol" title="音量">🔊<input type="range" id="vol" min="0" max="100"></label>
       <button class="icon-btn" id="settingsBtn" title="設定">⚙</button>
@@ -40,7 +40,7 @@
 
     <!-- 登入 -->
     <section id="s-login" class="screen card center">
-      <h1 class="hero">聽 <em>0.1</em> 秒<br>猜周杰倫</h1>
+      <h1 class="hero">聽 <em>0.1</em> 秒<br>猜<b class="artist-name">周杰倫</b></h1>
       <p class="muted">用你的 Spotify Premium 帳號登入就能開始</p>
       <button class="btn primary wide" id="loginBtn">用 Spotify 登入</button>
       <div class="err" id="loginErr"></div>
@@ -55,7 +55,8 @@
 
     <!-- 主選單 -->
     <section id="s-menu" class="screen">
-      <h1 class="hero">聽 <em>0.1</em> 秒<br>猜周杰倫</h1>
+      <h1 class="hero">聽 <em>0.1</em> 秒<br>猜<b class="artist-name">周杰倫</b></h1>
+      <div class="artist-pick" id="artistPick" aria-label="選歌手"></div>
       <div class="demo-badge hidden" id="demoBadge">示範模式：不會播放音樂</div>
       <div class="card menu-card">
         <label class="lbl" for="nameInput">你的暱稱</label>
@@ -93,6 +94,8 @@
         <div class="lobby-players" id="lobbyPlayers"></div>
       </div>
       <div class="card" id="hostSettings">
+        <h3>歌手</h3>
+        <div class="artist-pick left" id="partyArtist" aria-label="選歌手"></div>
         <h3>模式</h3>
         <div class="mode-pick">
           <button class="mode" data-mode="chill"><b>悠閒 PK</b><small>大家同時聽同一首、同一段，比總分</small></button>
@@ -127,7 +130,7 @@
 <!-- 設定 -->
 <div id="modal" class="modal hidden">
   <div class="card modal-card">
-    <h3>題庫</h3>
+    <h3>題庫・<span class="artist-name">周杰倫</span></h3>
     <div><button class="btn link" id="allGroups">全選</button><button class="btn link" id="noGroups">全不選</button></div>
     <div class="groups" id="groups"></div>
     <p class="muted small" id="poolCount"></p>

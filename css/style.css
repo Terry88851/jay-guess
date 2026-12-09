@@ -115,6 +115,15 @@ footer .splogo { padding: 12px 12px 2px; }
 .seg-ctl button.on { border-color: var(--gold); color: var(--gold); background: rgba(240, 184, 79, .08); font-weight: 700; }
 .best { text-align: center; margin-top: 10px; }
 
+/* ---------- 選歌手 ---------- */
+.artist-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 340px; margin: -8px auto 22px;
+  padding: 5px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
+.artist-pick button { border: 0; border-radius: 999px; padding: 10px 0; cursor: pointer; background: none;
+  font-size: 16px; font-weight: 700; letter-spacing: 1px; color: var(--muted); transition: background .15s, color .15s; }
+.artist-pick button:hover:not(.on) { color: var(--text); }
+.artist-pick button.on { background: linear-gradient(135deg, var(--gold), var(--gold-2)); color: #1c1206; }
+.artist-pick.left { margin: 0 0 18px; }
+
 .spinner { width: 34px; height: 34px; margin: 6px auto 14px; border-radius: 50%; border: 3px solid var(--surface-3); border-top-color: var(--gold); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 

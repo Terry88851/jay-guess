@@ -182,7 +182,7 @@ export class SpotifyAudio extends BaseAudio {
     return new Promise((resolve, reject) => {
       window.onSpotifyWebPlaybackSDKReady = () => {
         const p = new Spotify.Player({
-          name: '周杰倫猜歌', volume: this.vol,
+          name: '周杰倫・林俊傑猜歌', volume: this.vol,
           getOAuthToken: cb => getToken().then(cb).catch(() => {}),
         });
         this.player = p;

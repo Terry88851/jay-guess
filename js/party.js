@@ -7,7 +7,8 @@ import { STAGES } from './scoring.js';
 import { sleep } from './util.js';
 import { START_HP } from './view.js';
 
-const PREFIX = 'jaychou-guess-v1-';
+// v2：加入林俊傑。舊版網頁連不到新版的房間，免得收到不認得的歌
+const PREFIX = 'jaychou-guess-v2-';
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const MAX_PLAYERS = 6;          // Spotify Personal App：擁有者 + 最多 5 位使用者
 const CHILL_WINDOW = 8;               // 悠閒 PK：每段播完後的作答時間（秒）
@@ -121,7 +122,7 @@ class HostLogic {
   constructor(party) {
     this.party = party;
     this.players = [];          // { id, name, score, hp, status, out }
-    this.settings = { mode: 'chill', count: 5 };
+    this.settings = { mode: 'chill', count: 5, artist: 'jay' };
     this.started = false;
     this.song = null;           // 悠閒 PK：目前這首的狀態
   }
@@ -194,7 +195,7 @@ class HostLogic {
     this.started = true;
     this.songs = songIds;
     for (const p of this.players) { p.score = 0; p.hp = START_HP; p.status = ''; p.progress = -1; p.outAt = 0; }
-    this.party.broadcast({ t: 'start', mode: this.settings.mode, songs: songIds, players: this.publicPlayers() });
+    this.party.broadcast({ t: 'start', mode: this.settings.mode, artist: this.settings.artist, songs: songIds, players: this.publicPlayers() });
     if (this.settings.mode === 'chill') this.runChill();
   }
 

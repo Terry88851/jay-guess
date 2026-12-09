@@ -1,6 +1,8 @@
 // 入口：畫面切換、主選單、房間、結果、設定
-import { RELEASES } from './data.js';
-import { SONGS, SONG_BY_ID, GROUPS, groupOf, maxPointsFor, fanLevel, FAN_LEVELS } from './scoring.js';
+import {
+  ARTISTS, ARTIST, RELEASES, SONGS, SONG_BY_ID, GROUPS, setArtist,
+  groupOf, maxPointsFor, fanLevel, FAN_LEVELS,
+} from './scoring.js';
 import {
   REDIRECT_URI, clientId, startLogin, handleRedirect, isLoggedIn, logout,
   setAuthLostHandler, hasWidevine, SpotifyAudio, DemoAudio,
@@ -57,8 +59,34 @@ function buildWall() {
 let wallTimer;
 addEventListener('resize', () => { clearTimeout(wallTimer); wallTimer = setTimeout(buildWall, 200); });
 
+/* ---------------- 選歌手（周杰倫 / 林俊傑） ---------------- */
+// 存在 localStorage 的 key：周杰倫沿用原本的名字（舊紀錄不會不見），其他歌手加上後綴
+const artistKey = base => (ARTIST.key === 'jay' ? base : `${base}_${ARTIST.key}`);
+
+function artistButtons(el, current, onPick) {
+  el.innerHTML = '';
+  for (const a of Object.values(ARTISTS)) {
+    el.append(h('button', { class: a.key === current ? 'on' : '', 'aria-pressed': String(a.key === current), onclick: () => onPick(a.key) }, a.name));
+  }
+}
+
+// 切換歌手：換掉標題、封面牆、題庫、最高分
+function applyArtist(key) {
+  const changed = !ARTIST || ARTIST.key !== key;
+  setArtist(key);
+  document.querySelectorAll('.artist-name').forEach(e => { e.textContent = ARTIST.name; });
+  document.title = ARTIST.name + '猜歌';
+  artistButtons($('artistPick'), ARTIST.key, pickArtist);
+  if (changed || !$('wall').childElementCount) buildWall();
+  showBest();
+}
+function pickArtist(key) {
+  LS.set('artist', key);
+  applyArtist(key);
+}
+
 /* ---------------- 題庫設定 ---------------- */
-const enabledGroups = () => LS.get('groups', GROUPS.map((_, i) => i));
+const enabledGroups = () => LS.get(artistKey('groups'), GROUPS.map((_, i) => i));
 function pool() {
   const on = enabledGroups().map(i => GROUPS[i]);
   const p = SONGS.filter(s => on.includes(groupOf(s)));
@@ -78,7 +106,7 @@ function renderGroups() {
   $('poolCount').textContent = `題庫共 ${pool().length} 首（至少要 5 首）`;
 }
 function saveGroups() {
-  LS.set('groups', [...$('groups').querySelectorAll('input:checked')].map(c => +c.dataset.i));
+  LS.set(artistKey('groups'), [...$('groups').querySelectorAll('input:checked')].map(c => +c.dataset.i));
   $('poolCount').textContent = `題庫共 ${pool().length} 首（至少要 5 首）`;
 }
 
@@ -93,16 +121,17 @@ function segCtl(el, value, onPick) {
 /* ---------------- 主選單 ---------------- */
 const myName = () => ($('nameInput').value.trim() || '玩家').slice(0, 12);
 
-// 示範模式的分數另外存，不會蓋掉真正的紀錄
-const BEST_KEY = DEMO ? 'demoBest' : 'best';
+// 示範模式的分數另外存，不會蓋掉真正的紀錄；每個歌手各自一份
+const bestKey = () => artistKey(DEMO ? 'demoBest' : 'best');
 function showBest() {
   const n = LS.get('soloCount', 5);
-  const bc = LS.get(BEST_KEY, {})[n];
+  const bc = LS.get(bestKey(), {})[n];
   $('bestScore').textContent = bc ? `${n} 首最高分：${fmt(bc)}` : '';
 }
 
 function showMenu() {
   if (party) { party.leave(); party = null; }
+  applyArtist(LS.get('artist', 'jay'));   // 從別人的房間回來，換回自己選的歌手
   show('s-menu');
   $('demoBadge').classList.toggle('hidden', !DEMO);
   $('nameInput').value = LS.get('name', '');
@@ -135,6 +164,7 @@ $('createBtn').onclick = async () => {
   } catch (e) {
     toast(e.message, 'bad'); party = null; return;
   } finally { $('createBtn').disabled = false; }
+  party.host.settings.artist = ARTIST.key;   // 房間預設用房主在主選單選的歌手
   enterLobby();
 };
 
@@ -165,10 +195,12 @@ function enterLobby() {
   $('roomCode').textContent = party.code;
   $('hostSettings').classList.toggle('hidden', !isHost);
   $('guestWait').classList.toggle('hidden', isHost);
-  let lobby = { players: [], settings: { mode: 'chill', count: 5 } };
+  let lobby = { players: [], settings: { mode: 'chill', count: 5, artist: ARTIST.key } };
 
   const render = () => {
     const { players, settings } = lobby;
+    applyArtist(settings.artist || 'jay');   // 大家跟著房主的歌手走（不會改掉自己存的選擇）
+    if (isHost) artistButtons($('partyArtist'), settings.artist, k => party.host.setSettings({ artist: k }));
     $('playerCount').textContent = `${players.length} / ${MAX_PLAYERS}`;
     $('lobbyPlayers').innerHTML = '';
     players.forEach(p => $('lobbyPlayers').append(h('div', { class: 'lp' + (p.id === party.me.id ? ' me' : '') },
@@ -178,7 +210,7 @@ function enterLobby() {
     $('countWrap').classList.toggle('hidden', settings.mode === 'battle');   // 對戰沒有歌數上限
     $('startBtn').disabled = players.length < 2;
     $('startBtn').textContent = players.length < 2 ? '等朋友加入⋯' : '開始遊戲';
-    $('guestWaitText').textContent = `等房主開始⋯（${settings.mode === 'chill' ? `悠閒 PK・${settings.count} 首` : '對戰 PK・打到有人倒下'}）`;
+    $('guestWaitText').textContent = `等房主開始⋯（${ARTIST.name}・${settings.mode === 'chill' ? `悠閒 PK・${settings.count} 首` : '對戰 PK・打到有人倒下'}）`;
   };
 
   party.handlers.clear();
@@ -198,6 +230,7 @@ $('startBtn').onclick = () => {
   if (!party || !party.isHost) return;
   audio.activate();
   const battle = party.host.settings.mode === 'battle';
+  applyArtist(party.host.settings.artist);
   const ids = pickSongs(battle ? Infinity : party.host.settings.count);   // 對戰：整個題庫洗牌，一直出題
   party.host.start(ids);
 };
@@ -209,6 +242,7 @@ $('copyLink').onclick = async () => {
 };
 
 function startParty(msg) {
+  applyArtist(msg.artist || 'jay');
   party.startPlayers = msg.players;
   show('s-game');
   const done = r => showResults(r);
@@ -229,7 +263,7 @@ function showResults(r, again) {
     const meId = party && party.me.id;
     const battle = r.mode === 'battle';
     R.append(h('div', { class: 'card center' },
-      h('div', { class: 'muted small' }, battle ? '對戰 PK 結果' : '悠閒 PK 結果'),
+      h('div', { class: 'muted small' }, `${ARTIST.name}・${battle ? '對戰 PK 結果' : '悠閒 PK 結果'}`),
       h('h2', { class: 'winner' }, '🏆 ' + (r.final.ranking[0]?.name || '')),
       h('div', { class: 'podium' }, r.final.ranking.map((p, i) => h('div', { class: 'pod' + (p.id === meId ? ' me' : '') },
         h('span', { class: 'rk' }, ['🥇', '🥈', '🥉'][i] || (i + 1)),
@@ -239,11 +273,11 @@ function showResults(r, again) {
     if (!battle && r.rows.length) R.append(fanCard(r.total, max));
   } else if (r.mode === 'solo') {
     const n = r.rows.length;
-    const best = LS.get(BEST_KEY, {});
+    const best = LS.get(bestKey(), {});
     const isBest = r.total > (best[n] || 0) && n > 0;
-    if (isBest) { best[n] = r.total; LS.set(BEST_KEY, best); }
+    if (isBest) { best[n] = r.total; LS.set(bestKey(), best); }
     R.append(h('div', { class: 'card center' },
-      h('div', { class: 'muted small' }, `${n} 首挑戰`),
+      h('div', { class: 'muted small' }, `${ARTIST.name}・${n} 首挑戰`),
       h('div', { class: 'final-score' }, fmt(r.total)),
       isBest ? h('div', { class: 'new-best' }, '新紀錄！') : h('div', { class: 'muted small' }, best[n] ? `最高分 ${fmt(best[n])}` : ''),
       h('div', { class: 'muted small' }, `答對 ${r.rows.filter(x => x.won).length} / ${n} 首`)));
@@ -270,7 +304,7 @@ function showResults(r, again) {
   R.append(btns);
 }
 
-// 周董愛粉程度：你的分數 / 理論滿分 → 等級
+// 愛粉程度（周董愛粉程度 / JJ 愛粉程度）：你的分數 / 理論滿分 → 等級
 function fanCard(score, max) {
   const ratio = max ? Math.min(1, score / max) : 0;
   const lv = fanLevel(score, max);
@@ -279,7 +313,7 @@ function fanCard(score, max) {
   const ticks = FAN_LEVELS.filter(l => l.min > 0).map(l =>
     h('span', { class: 'fan-tick', style: `left:${l.min * 100}%` }, h('small', {}, `前${l.top}%`)));
   const card = h('div', { class: 'card fan' + (lv.top <= 20 ? ' elite' : '') },
-    h('div', { class: 'fan-label' }, '周董愛粉程度'),
+    h('div', { class: 'fan-label' }, ARTIST.fan),
     h('div', { class: 'fan-top' }, h('small', {}, '前'), h('b', {}, lv.top), h('small', {}, '%')),
     h('div', { class: 'fan-title' }, lv.title),
     h('div', { class: 'fan-nums' },
@@ -335,7 +369,7 @@ $('loginBtn').onclick = startLogin;
 setAuthLostHandler(msg => { show('s-login'); $('loginErr').textContent = msg; });
 
 (async function boot() {
-  buildWall();
+  applyArtist(LS.get('artist', 'jay'));
   const m = location.hash.match(/join=([A-Z0-9]{5})/i);
   if (m) { LS.set('pendingJoin', m[1].toUpperCase()); history.replaceState(null, '', location.pathname + location.search); }
 

@@ -1,6 +1,5 @@
 // 遊戲畫面：時間軸、視覺化、按鈕、輸入框、答案揭曉、專輯加分題、攻擊/回血選擇
-import { STAGES, SONGS, basePoints, ALBUM_BONUS } from './scoring.js';
-import { RELEASES } from './data.js';
+import { STAGES, SONGS, ARTISTS, basePoints, ALBUM_BONUS } from './scoring.js';
 import { $, h, fmt, coverUrl, norm, shuffle, sleep, countUp, confetti, shake, flash } from './util.js';
 import { BUZZ_SECONDS } from './round.js';
 
@@ -86,11 +85,16 @@ export class GameView {
       else if (e.key === 'Escape') { E.sugg.classList.add('hidden'); }
     });
   }
+  // 可以猜的歌：跟這一首同一個歌手的全部歌曲
+  songList() {
+    const a = this.round && ARTISTS[this.round.song.artist];
+    return a ? a.songs : SONGS;
+  }
   updateSugg() {
     const E = this.el;
     const q = norm(E.input.value);
     if (!q) { E.sugg.classList.add('hidden'); this.items = []; return; }
-    this.items = SONGS.filter(s => norm(s.name).includes(q))
+    this.items = this.songList().filter(s => norm(s.name).includes(q))
       .sort((a, b) => norm(a.name).indexOf(q) - norm(b.name).indexOf(q) || a.name.length - b.name.length).slice(0, 8);
     this.idx = 0;
     E.sugg.innerHTML = '';
@@ -109,7 +113,7 @@ export class GameView {
   submit() {
     const E = this.el;
     const typed = E.input.value.trim();
-    const song = this.items[this.idx] || SONGS.find(s => s.name === typed);
+    const song = this.items[this.idx] || this.songList().find(s => s.name === typed);
     if (!song) { if (typed) shake(E.input); return; }
     E.input.value = ''; this.items = []; E.sugg.classList.add('hidden');
     if (this.round) this.round.guess(song);
@@ -249,8 +253,10 @@ export class GameView {
   // 專輯加分題：回傳得到的加分（0 或 ALBUM_BONUS）
   albumQuiz(song) {
     return new Promise(resolve => {
-      const others = shuffle(RELEASES.filter(r => r.name !== song.album && r.extra === song.extra)).slice(0, 3);
-      const opts = shuffle([RELEASES[song.releaseIndex], ...others]);
+      // 選項只從同一個歌手的專輯裡挑
+      const releases = ARTISTS[song.artist].releases;
+      const others = shuffle(releases.filter(r => r.name !== song.album && r.extra === song.extra)).slice(0, 3);
+      const opts = shuffle([song.release, ...others]);
       let done = false;
       const finish = (pick, btn) => {
         if (done) return;
