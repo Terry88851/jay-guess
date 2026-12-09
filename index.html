@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>周杰倫猜歌</title>
+<meta name="description" content="聽周杰倫歌曲的前 0.1 秒，猜是哪一首。可以單人挑戰，也可以開房間跟朋友 PK。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="wall" aria-hidden="true"></div>
+
+<div id="app">
+  <header class="top">
+    <a class="brand" href="./" title="回主選單">周杰倫<span>猜歌</span></a>
+    <div class="top-right">
+      <label class="vol" title="音量">🔊<input type="range" id="vol" min="0" max="100"></label>
+      <button class="icon-btn" id="settingsBtn" title="設定">⚙</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 第一次設定 -->
+    <section id="s-setup" class="screen card">
+      <h2>連結 Spotify</h2>
+      <ol class="steps">
+        <li>到 <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a> 按 <b>Create app</b>。</li>
+        <li><b>Redirect URI</b> 填 <code id="redirectShow"></code></li>
+        <li>勾選 <b>Web API</b> 和 <b>Web Playback SDK</b> 後存檔。</li>
+        <li>到 App 的 Settings 複製 <b>Client ID</b> 貼在下面。</li>
+      </ol>
+      <input type="text" id="clientIdInput" class="field" placeholder="Client ID（32 個字元）" autocomplete="off">
+      <button class="btn primary wide" id="saveClientBtn">儲存並登入 Spotify</button>
+      <p class="muted small">需要 Spotify Premium。這是 Personal App：只有你和你在 Dashboard「User Management」加入的最多 5 人能登入。</p>
+      <div class="err" id="setupErr"></div>
+    </section>
+
+    <!-- 登入 -->
+    <section id="s-login" class="screen card center">
+      <h1 class="hero">聽 <em>0.1</em> 秒<br>猜周杰倫</h1>
+      <p class="muted">用你的 Spotify Premium 帳號登入就能開始</p>
+      <button class="btn primary wide" id="loginBtn">用 Spotify 登入</button>
+      <div class="err" id="loginErr"></div>
+    </section>
+
+    <!-- 連線中 -->
+    <section id="s-connect" class="screen card center">
+      <div class="spinner"></div>
+      <p id="connectMsg">正在連接 Spotify 播放器⋯</p>
+      <div class="err" id="connectErr"></div>
+    </section>
+
+    <!-- 主選單 -->
+    <section id="s-menu" class="screen">
+      <h1 class="hero">聽 <em>0.1</em> 秒<br>猜周杰倫</h1>
+      <div class="demo-badge hidden" id="demoBadge">示範模式：不會播放音樂</div>
+      <div class="card menu-card">
+        <label class="lbl" for="nameInput">你的暱稱</label>
+        <input type="text" id="nameInput" class="field" maxlength="12" placeholder="暱稱">
+      </div>
+      <div class="card menu-card">
+        <h3>單人挑戰</h3>
+        <p class="muted small">一組歌連續猜：越快答對、越冷門的歌，分數越高</p>
+        <div class="seg-ctl" id="soloCount"></div>
+        <button class="btn primary wide" id="soloBtn">開始挑戰</button>
+        <div class="best muted small" id="bestScore"></div>
+      </div>
+      <div class="card menu-card">
+        <h3>跟朋友 PK</h3>
+        <p class="muted small">每個人用自己的 Spotify 帳號，在自己的電腦上播放</p>
+        <div class="split">
+          <button class="btn ghost" id="createBtn">建立房間</button>
+          <div class="join">
+            <input type="text" id="codeInput" class="field code" maxlength="5" placeholder="房間碼" autocomplete="off">
+            <button class="btn ghost" id="joinBtn">加入</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 房間 -->
+    <section id="s-lobby" class="screen">
+      <div class="card center">
+        <div class="muted small">房間碼</div>
+        <div class="room-code" id="roomCode">-----</div>
+        <button class="btn link" id="copyLink">複製邀請連結</button>
+      </div>
+      <div class="card">
+        <h3>玩家 <small class="muted" id="playerCount"></small></h3>
+        <div class="lobby-players" id="lobbyPlayers"></div>
+      </div>
+      <div class="card" id="hostSettings">
+        <h3>模式</h3>
+        <div class="mode-pick">
+          <button class="mode" data-mode="chill"><b>悠閒 PK</b><small>大家同時聽同一首、同一段，比總分</small></button>
+          <button class="mode" data-mode="battle"><b>對戰 PK</b><small>各自作答、答完就下一首；得分可以攻擊對手或幫自己回血（血量 10,000）。歌沒有上限，打到只剩一個人</small></button>
+        </div>
+        <div id="countWrap">
+          <h3>歌曲數</h3>
+          <div class="seg-ctl" id="partyCount"></div>
+        </div>
+        <button class="btn primary wide" id="startBtn">開始遊戲</button>
+      </div>
+      <div class="card center hidden" id="guestWait">
+        <div class="spinner"></div>
+        <p class="muted" id="guestWaitText">等房主開始⋯</p>
+      </div>
+      <button class="btn link" id="leaveBtn">離開房間</button>
+    </section>
+
+    <!-- 遊戲（內容由 js/view.js 產生） -->
+    <section id="s-game" class="screen"></section>
+
+    <!-- 結果 -->
+    <section id="s-results" class="screen"></section>
+  </main>
+
+  <footer>
+    <img class="splogo" src="assets/spotify-logo-white.svg" alt="Spotify">
+    <div>歌曲、封面與播放由 Spotify 提供 · 僅供個人娛樂</div>
+  </footer>
+</div>
+
+<!-- 設定 -->
+<div id="modal" class="modal hidden">
+  <div class="card modal-card">
+    <h3>題庫</h3>
+    <div><button class="btn link" id="allGroups">全選</button><button class="btn link" id="noGroups">全不選</button></div>
+    <div class="groups" id="groups"></div>
+    <p class="muted small" id="poolCount"></p>
+    <div class="split">
+      <button class="btn ghost" id="logoutBtn">登出 / 更換 Client ID</button>
+      <button class="btn primary" id="closeModal">完成</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+<canvas id="fx"></canvas>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

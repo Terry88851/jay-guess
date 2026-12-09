@@ -1,0 +1,17 @@
+# 系統檔
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 編輯器
+.vscode/
+.idea/
+*.swp
+
+# 秘密：這個專案不需要 Client Secret，任何 .env 都不要上傳
+.env
+.env.*
+
+# 其他
+node_modules/
+*.log
