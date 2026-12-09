@@ -158,12 +158,12 @@ $('createBtn').onclick = async () => {
   audio.activate();
   LS.set('name', myName());
   party = new Party();
+  busy('createBtn', true);
   try {
-    $('createBtn').disabled = true;
     await party.create(myName());
   } catch (e) {
-    toast(e.message, 'bad'); party = null; return;
-  } finally { $('createBtn').disabled = false; }
+    toast(e.message, 'bad'); party.leave(); party = null; return;
+  } finally { busy('createBtn', false); }
   party.host.settings.artist = ARTIST.key;   // 房間預設用房主在主選單選的歌手
   enterLobby();
 };
@@ -178,15 +178,21 @@ async function joinRoom() {
   audio.activate();
   LS.set('name', myName());
   party = new Party();
-  $('joinBtn').disabled = true;
-  const off = party.on(msg => { if (msg.t === 'reject') { toast(msg.reason, 'bad'); showMenu(); } });
+  busy('joinBtn', true);
   try {
     await party.join(code, myName());
   } catch (e) {
     toast(e.message, 'bad'); party.leave(); party = null; return;
-  } finally { $('joinBtn').disabled = false; }
-  off();
+  } finally { busy('joinBtn', false); }
   enterLobby();
+}
+
+// 連線要幾秒鐘：按鈕先顯示「連線中⋯」
+function busy(id, on) {
+  const b = $(id);
+  if (on) { b.dataset.label = b.textContent; b.textContent = '連線中⋯'; }
+  else if (b.dataset.label) b.textContent = b.dataset.label;
+  b.disabled = on;
 }
 
 function enterLobby() {
@@ -195,7 +201,7 @@ function enterLobby() {
   $('roomCode').textContent = party.code;
   $('hostSettings').classList.toggle('hidden', !isHost);
   $('guestWait').classList.toggle('hidden', isHost);
-  let lobby = { players: [], settings: { mode: 'chill', count: 5, artist: ARTIST.key } };
+  let lobby = party.lastLobby || { players: [], settings: { mode: 'chill', count: 5, artist: ARTIST.key } };
 
   const render = () => {
     const { players, settings } = lobby;

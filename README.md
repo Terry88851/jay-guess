@@ -123,12 +123,12 @@ js/
   game.js             單人 / 對戰 PK 的流程、悠閒 PK 的流程
   round.js            一首歌的狀態：分段播放、搶答、跳過、猜歌
   view.js             遊戲畫面：時間軸、視覺效果、加分題、揭曉、攻擊選單
-  party.js            多人房間（PeerJS）與房主邏輯
+  party.js            多人房間（MQTT 轉送）與房主邏輯
   spotify.js          登入（PKCE）、Web API、Web Playback SDK 播放器、示範模式播放器
   scoring.js          歌手清單、計分、冷門倍率、題庫整理、愛粉程度等級
   data.js             周杰倫：專輯、歌曲、Spotify 曲目 ID、播放次數
   data-jj.js          林俊傑：同上
-  config.js           部署設定（Client ID、PeerJS 伺服器）
+  config.js           部署設定（Client ID）
   util.js             小工具
 ```
 
@@ -143,8 +143,13 @@ js/
 
 ## 多人連線怎麼運作
 
-沒有後端伺服器。房間用 [PeerJS](https://peerjs.com/) 讓瀏覽器之間直接連線（WebRTC），PeerJS 的免費公用伺服器只負責讓雙方找到彼此。
-房主的瀏覽器就是這局的伺服器，房主關掉網頁遊戲就會結束。想用自己的 PeerJS 伺服器可以在 `js/config.js` 設定 `PEER_SERVER`。
+沒有自己的後端。房間裡的訊息經過免費的公用 MQTT 伺服器（[EMQX](https://www.emqx.com/en/mqtt/public-mqtt5-broker)、[test.mosquitto.org](https://test.mosquitto.org/)）轉送，用的是 WebSocket，所以兩台裝置在不同網路、手機網路、公司網路都連得到。
+房主會連上所有連得到的伺服器，朋友同時到每一台敲門，哪邊有房主回應就用哪邊。
+房主的瀏覽器就是這局的裁判，房主關掉網頁遊戲就會結束；網路閃斷幾秒會自己連回來。想換伺服器可以改 `js/party.js` 的 `BROKERS`（要支援 MQTT over WebSocket）。
+
+公用伺服器上的訊息不加密：知道房間碼的人看得到暱稱和分數，所以暱稱不要放個人資料。
+
+（以前用 PeerJS 讓瀏覽器直接連線，但它的中繼伺服器已經關了，不同裝置之間常常連不上，所以換掉了。）
 
 連線只傳遊戲資料（第幾首、第幾段、分數、血量），不傳任何音樂。
 

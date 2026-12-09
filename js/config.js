@@ -5,6 +5,7 @@
 // 留空的話，網站會請使用者自己貼上 Client ID。
 export const CLIENT_ID = '';
 
-// 多人房間用 PeerJS（瀏覽器之間直接連線）。null = 使用 PeerJS 免費的公用伺服器。
-// 想用自己的伺服器可以改成 { host: 'your.server', port: 443, path: '/', secure: true }
+// 舊設定（以前多人房間用 PeerJS），已經不用了。
+// 留著是因為瀏覽器可能還快取著舊的 party.js，少了它整個網站會載入失敗。
+// 多人連線用的伺服器寫在 js/party.js 的 BROKERS。
 export const PEER_SERVER = null;
